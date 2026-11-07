@@ -96,7 +96,7 @@ export function AdminLogin() {
       <div className={styles.loginShell}>
         <motion.section
           className={styles.loginIdentity}
-          initial={reduceMotion ? false : { opacity: 0, x: 24 }}
+          initial={false}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.62, ease: [0.22, 1, 0.36, 1] }}
           aria-labelledby="admin-gateway-title"
@@ -129,7 +129,7 @@ export function AdminLogin() {
 
         <motion.section
           className={styles.loginPanel}
-          initial={reduceMotion ? false : { opacity: 0, x: -20 }}
+          initial={false}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.62, delay: reduceMotion ? 0 : 0.1, ease: [0.22, 1, 0.36, 1] }}
           aria-labelledby="admin-login-title"

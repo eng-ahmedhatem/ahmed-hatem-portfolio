@@ -101,7 +101,7 @@ function recordValidationError(record: AdminContentRecord) {
 
 function MiniBars({ data }: { data: { _id: string; value: number }[] }) {
   const max = Math.max(1, ...data.map((item) => item.value));
-  return <div className={styles.miniBars}>{data.map((item) => <div key={item._id} title={`${item._id}: ${item.value}`}><i style={{ blockSize: `${Math.max(8, item.value / max * 100)}%` }} /><span>{item._id.slice(5)}</span></div>)}</div>;
+  return <div className={styles.miniBars}>{data.map((item) => <div key={item._id} role="img" aria-label={`${item._id}: ${item.value} زيارة`} title={`${item._id}: ${item.value}`}><i aria-hidden="true" style={{ blockSize: `${Math.max(8, item.value / max * 100)}%` }} /><span aria-hidden="true">{item._id.slice(5)}</span></div>)}</div>;
 }
 
 export function AdminPortal() {
@@ -122,6 +122,7 @@ export function AdminPortal() {
   const [loadRevision, setLoadRevision] = useState(0);
   const [fatalError, setFatalError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const editRevisions = useRef(new Map<string, number>());
@@ -242,15 +243,23 @@ export function AdminPortal() {
   }
 
   async function remove() {
-    if (!selected || !["project", "post", "category", "testimonial"].includes(selected.kind)) return;
+    if (saving || removing || !selected || !["project", "post", "category", "testimonial"].includes(selected.kind)) return;
     if (!window.confirm(`حذف «${recordLabel(selected)}» نهائيًا؟`)) return;
+    setRemoving(true);
+    setError("");
+    setNotice("");
     try {
-    if (selected._id) await adminRequest(`/admin/content/${selected.kind}/${selected.entityId}`, { method: "DELETE" });
-    setRecords((current) => current.filter((item) => !(item.kind === selected.kind && item.entityId === selected.entityId)));
-    setSelectedId("");
-    setDirtyRecords((current) => { const next = new Set(current); next.delete(recordKey(selected)); return next; });
-    editRevisions.current.delete(recordKey(selected));
-    } catch (caught) { setError(caught instanceof Error ? caught.message : "تعذّر الحذف."); }
+      if (selected._id) await adminRequest(`/admin/content/${selected.kind}/${selected.entityId}`, { method: "DELETE" });
+      setRecords((current) => current.filter((item) => !(item.kind === selected.kind && item.entityId === selected.entityId)));
+      setSelectedId("");
+      setDirtyRecords((current) => { const next = new Set(current); next.delete(recordKey(selected)); return next; });
+      editRevisions.current.delete(recordKey(selected));
+      setNotice("تم حذف العنصر بنجاح.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "تعذّر الحذف.");
+    } finally {
+      setRemoving(false);
+    }
   }
 
   async function logout() {
@@ -341,7 +350,7 @@ export function AdminPortal() {
                   {kindRecords.map((record) => <button type="button" key={record.entityId} data-active={selectedId === record.entityId} aria-current={selectedId === record.entityId ? "true" : undefined} onClick={() => setSelectedId(record.entityId)}><b>{recordLabel(record)}</b><small>{record.entityId}</small><em data-dirty={dirtyRecords.has(recordKey(record))}>{dirtyRecords.has(recordKey(record)) ? "غير محفوظ" : recordStatus(record)}</em></button>)}
                 </div>
                 <div className={styles.editorWorkspace}>
-                  {selected ? <><div className={styles.editorToolbar}><div><small>{kindLabels[selected.kind]} · {recordStatus(selected)}{selectedIsDirty ? " · تغييرات غير محفوظة" : ""}</small><h2>{recordLabel(selected)}</h2></div><div>{selectedIsDirty ? <span className={styles.previewPending}>احفظ للمعاينة</span> : previewLinks.map((preview) => <a key={preview.locale} className={styles.previewButton} href={preview.href} target="_blank" rel="noreferrer">معاينة {preview.locale.toUpperCase()} ↗</a>)}{["project", "post", "category", "testimonial"].includes(selected.kind) ? <button type="button" className={styles.dangerButton} disabled={saving} onClick={() => void remove()}>حذف</button> : null}<button type="button" className={styles.saveButton} onClick={() => void save()} disabled={saving || !selectedIsDirty}>{saving ? "جارٍ الحفظ…" : selected.payload.status === "draft" ? "حفظ المسودة" : "حفظ ونشر"}</button></div></div><AdminContentEditor key={recordKey(selected)} record={selected} records={records} onChange={(next) => { const key = recordKey(next); editRevisions.current.set(key, (editRevisions.current.get(key) ?? 0) + 1); setRecords((current) => current.map((item) => item.kind === next.kind && item.entityId === next.entityId ? { ...next, updatedAt: item.updatedAt } : item)); setDirtyRecords((current) => new Set(current).add(key)); setNotice(""); setError(""); }} /></> : <div className={styles.emptyState}>اختر عنصرًا لتحريره.</div>}
+                  {selected ? <><div className={styles.editorToolbar}><div><small>{kindLabels[selected.kind]} · {recordStatus(selected)}{selectedIsDirty ? " · تغييرات غير محفوظة" : ""}</small><h2>{recordLabel(selected)}</h2></div><div>{selectedIsDirty ? <span className={styles.previewPending}>احفظ للمعاينة</span> : previewLinks.map((preview) => <a key={preview.locale} className={styles.previewButton} href={preview.href} target="_blank" rel="noreferrer">معاينة {preview.locale.toUpperCase()} ↗</a>)}{["project", "post", "category", "testimonial"].includes(selected.kind) ? <button type="button" className={styles.dangerButton} disabled={saving || removing} aria-busy={removing} onClick={() => void remove()}>{removing ? "جارٍ الحذف…" : "حذف"}</button> : null}<button type="button" className={styles.saveButton} onClick={() => void save()} disabled={saving || removing || !selectedIsDirty}>{saving ? "جارٍ الحفظ…" : selected.payload.status === "draft" ? "حفظ المسودة" : "حفظ ونشر"}</button></div></div><AdminContentEditor key={recordKey(selected)} record={selected} records={records} onChange={(next) => { const key = recordKey(next); editRevisions.current.set(key, (editRevisions.current.get(key) ?? 0) + 1); setRecords((current) => current.map((item) => item.kind === next.kind && item.entityId === next.entityId ? { ...next, updatedAt: item.updatedAt } : item)); setDirtyRecords((current) => new Set(current).add(key)); setNotice(""); setError(""); }} /></> : <div className={styles.emptyState}>اختر عنصرًا لتحريره.</div>}
                   <AnimatePresence>{notice || error ? <motion.p role={error ? "alert" : "status"} className={error ? styles.noticeError : styles.notice} initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>{error || notice}</motion.p> : null}</AnimatePresence>
                 </div>
               </div>

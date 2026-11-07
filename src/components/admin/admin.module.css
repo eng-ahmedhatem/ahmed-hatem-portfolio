@@ -252,6 +252,13 @@
 .loginSubmit:hover { background: #0a79ef; transform: translateY(-2px); box-shadow: 0 1rem 2.3rem rgb(11 110 220 / 0.27); }
 .loginSubmit:hover b { transform: translateX(-5px); }
 .loginSubmit:focus-visible { outline: 2px solid #9ddaff; outline-offset: 3px; }
+.loginPage :is(button, a, summary):focus-visible,
+.portal :is(button, a, summary):focus-visible,
+.securityGrid :is(button, a, summary):focus-visible,
+.recoveryPage :is(button, a, summary):focus-visible {
+  outline: 2px solid #65c7ff;
+  outline-offset: 3px;
+}
 .loginSubmit:disabled { cursor: wait; opacity: 0.65; transform: none; box-shadow: none; }
 .formError { min-block-size: 1.2rem; color: #ff9b9b; font-size: var(--text-sm); }
 .loginSecurityNote { display: flex; align-items: center; gap: 0.55rem; margin-block-start: 1rem; color: #61778e; font-size: var(--text-sm); line-height: 1.6; }
