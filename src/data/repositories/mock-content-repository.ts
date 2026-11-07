@@ -100,6 +100,12 @@ function categoryPaths(category: BlogCategory): TranslationState<string> {
   );
 }
 
+function latestModified(values: readonly string[]): string | undefined {
+  return values
+    .filter((value) => !Number.isNaN(Date.parse(value)))
+    .sort((first, second) => Date.parse(second) - Date.parse(first))[0];
+}
+
 function resolveProject(project: Project, locale: Locale): ResolvedProject | null {
   const translation = project.translations[locale];
 
@@ -335,6 +341,13 @@ export class MockContentRepository implements ContentRepository {
   }
 
   async getRouteManifest(): Promise<readonly LocalizedRouteEntry[]> {
+    const publicProjects = this.snapshot.projects.filter(isPublicProject);
+    const publicPosts = this.snapshot.posts.filter(isPublicPost);
+    const workLastModified = latestModified(publicProjects.map((project) => project.updatedAt));
+    const blogLastModified = latestModified([
+      ...publicPosts.map((post) => post.updatedAt),
+      ...this.snapshot.categories.map((category) => category.updatedAt),
+    ]);
     const staticRoutes: LocalizedRouteEntry[] = [
       {
         id: "route-home",
@@ -347,12 +360,14 @@ export class MockContentRepository implements ContentRepository {
         kind: "work-archive",
         paths: { ar: "/work", en: "/en/work" },
         fallbackPaths: { ar: "/work", en: "/en/work" },
+        lastModified: workLastModified,
       },
       {
         id: "route-blog",
         kind: "blog-archive",
         paths: { ar: "/blog", en: "/en/blog" },
         fallbackPaths: { ar: "/blog", en: "/en/blog" },
+        lastModified: blogLastModified,
       },
       {
         id: "route-contact",
@@ -362,8 +377,7 @@ export class MockContentRepository implements ContentRepository {
       },
     ];
 
-    const projectRoutes = this.snapshot.projects
-      .filter(isPublicProject)
+    const projectRoutes = publicProjects
       .map<LocalizedRouteEntry>((project) => ({
         id: `route-${project.id}`,
         kind: "project",
@@ -372,8 +386,7 @@ export class MockContentRepository implements ContentRepository {
         lastModified: project.updatedAt,
       }));
 
-    const postRoutes = this.snapshot.posts
-      .filter(isPublicPost)
+    const postRoutes = publicPosts
       .map<LocalizedRouteEntry>((post) => ({
         id: `route-${post.id}`,
         kind: "post",

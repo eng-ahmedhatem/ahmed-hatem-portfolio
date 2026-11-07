@@ -84,6 +84,28 @@ test("Arabic public routes omit the locale prefix while English routes keep it",
   }
 });
 
+test("archive routes expose the latest published content update to the sitemap", async () => {
+  const snapshot = structuredClone(getBundledSnapshot());
+  const routes = await new MockContentRepository(snapshot).getRouteManifest();
+  const publicProjects = snapshot.projects.filter(isPublicProject);
+  const publicPosts = snapshot.posts.filter(isPublicPost);
+  const newest = (values: readonly string[]) => values.toSorted(
+    (first, second) => Date.parse(second) - Date.parse(first),
+  )[0];
+
+  assert.equal(
+    routes.find((route) => route.kind === "work-archive")?.lastModified,
+    newest(publicProjects.map((project) => project.updatedAt)),
+  );
+  assert.equal(
+    routes.find((route) => route.kind === "blog-archive")?.lastModified,
+    newest([
+      ...publicPosts.map((post) => post.updatedAt),
+      ...snapshot.categories.map((category) => category.updatedAt),
+    ]),
+  );
+});
+
 test("homepage copy upgrades legacy text, preserves CMS edits and is idempotent", () => {
   const homepage = structuredClone(getBundledSnapshot().homepage);
   const upgraded = withHomepageCopyDefaults(homepage);
