@@ -58,10 +58,18 @@ const mediaAssetSchema = z.object({
   src: z.union([z.literal(""), safeResourceSchema]),
   width: z.number().int().positive().max(12_000),
   height: z.number().int().positive().max(12_000),
+  focus: z.object({ x: z.number().min(0).max(100), y: z.number().min(0).max(100) }).optional(),
   translations: bilingual(z.object({
     alt: z.string().max(500),
     caption: z.string().max(1_000).optional(),
   })),
+});
+const buildShowcaseTranslationSchema = z.object({
+  eyebrow: shortText,
+  steps: z.array(z.object({ label: shortText, title: shortText, detail: z.string().trim().min(1).max(600) })).length(3),
+  tools: z.array(z.string().trim().min(1).max(60)).min(2).max(6),
+  events: z.array(z.string().trim().min(1).max(120)).min(1).max(6),
+  eventTimeLabel: z.string().trim().min(1).max(40),
 });
 const contentBlockSchema = z.discriminatedUnion("type", [
   z.object({ id: idSchema, type: z.literal("paragraph"), text: longText }),
@@ -161,8 +169,10 @@ const contentSchemas: Record<ContentKind, z.ZodType<Record<string, unknown>>> = 
       enabled: z.boolean(),
       translations: bilingual(z.object({ eyebrow: shortText, title: shortText, summary: z.string().max(2000), sourceLabel: shortText })),
     }).optional(),
+    buildShowcase: z.object({ enabled: z.boolean(), projectId: z.union([z.literal(""), idSchema]).optional() }).optional(),
     actions: z.object({ primaryTarget: z.enum(["home", "work", "blog", "about", "contact"]), secondaryTarget: z.enum(["home", "work", "blog", "about", "contact"]) }),
     translations: bilingual(z.object({
+      buildShowcase: buildShowcaseTranslationSchema.optional(),
       hero: z.object({
         name: shortText,
         role: shortText,
@@ -174,6 +184,7 @@ const contentSchemas: Record<ContentKind, z.ZodType<Record<string, unknown>>> = 
         capabilityLabel: shortText,
         capabilities: z.array(shortText).max(20),
         blueprint: z.object({}).passthrough(),
+        galleryHint: z.string().trim().max(120).optional(),
       }),
       projects: z.object({ viewProjectLabel: shortText, projectLabel: shortText, progressLabel: shortText, viewAllLabel: shortText }),
       about: z.object({

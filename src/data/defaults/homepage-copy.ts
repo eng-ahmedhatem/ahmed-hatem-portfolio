@@ -1,4 +1,5 @@
 import type { Homepage, Locale } from "../../domain/content/types";
+import { defaultBuildShowcase, defaultBuildShowcaseSettings, defaultGalleryHint } from "./build-showcase";
 
 // Upgrade only exact, previously bundled editorial copy. CMS-authored text stays
 // untouched; the same upgrade is exposed in the editor and public repository.
@@ -58,12 +59,14 @@ const supportingServices: Record<Locale, readonly string[]> = {
 export function withHomepageCopyDefaults(homepage: Homepage): Homepage {
   return {
     ...homepage,
+    buildShowcase: homepage.buildShowcase ?? defaultBuildShowcaseSettings,
     translations: Object.fromEntries(Object.entries(homepage.translations).map(([key, original]) => {
       const locale = key as Locale;
       const copy = updateKnownCopy(original, locale);
       return [locale, {
         ...copy,
-        hero: { ...copy.hero, capabilities: JSON.stringify(original.hero.capabilities) === JSON.stringify(oldCapabilities[locale]) ? benefits[locale] : copy.hero.capabilities },
+        buildShowcase: copy.buildShowcase ?? defaultBuildShowcase[locale],
+        hero: { ...copy.hero, galleryHint: copy.hero.galleryHint ?? defaultGalleryHint[locale], capabilities: JSON.stringify(original.hero.capabilities) === JSON.stringify(oldCapabilities[locale]) ? benefits[locale] : copy.hero.capabilities },
         about: { ...copy.about, secondarySkills: JSON.stringify(original.about.secondarySkills) === JSON.stringify(["MERN", "API Integrations", "Automation"]) ? supportingServices[locale] : copy.about.secondarySkills },
       }];
     })),

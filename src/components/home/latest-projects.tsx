@@ -14,6 +14,8 @@ import { useRef } from "react";
 import { DirectionalArrow } from "@/components/ui/directional-arrow";
 import type { ProjectCardViewModel } from "@/features/site/view-models";
 
+import { focusPosition } from "@/lib/media-focus";
+
 import styles from "./latest-projects.module.css";
 
 interface LatestProjectsProps {
@@ -99,6 +101,7 @@ function ProjectFeature({
             width={item.cover.width}
             height={item.cover.height}
             alt={item.cover.alt}
+            style={{ objectPosition: focusPosition(item.cover) }}
             sizes="(max-width: 767px) 100vw, (max-width: 1320px) 50vw, 640px"
           />
         </motion.div>

@@ -41,6 +41,8 @@ export interface ImageViewModel {
   height: number;
   alt: string;
   caption?: string;
+  /** Point of interest (percent) to keep in view when the image is cropped. */
+  focus?: { x: number; y: number };
 }
 
 export interface ProjectCardViewModel {
@@ -70,6 +72,18 @@ export interface HeroViewModel {
   blueprint: HeroBlueprintTranslation;
   profile?: ImageViewModel;
   employment?: { label: string; role: string; company: string; description: string; url: string };
+  galleryHint: string;
+}
+
+export interface BuildShowcaseViewModel {
+  locale: Locale;
+  enabled: boolean;
+  eyebrow: string;
+  steps: readonly { label: string; title: string; detail: string }[];
+  tools: readonly string[];
+  events: readonly string[];
+  eventTimeLabel: string;
+  project?: { title: string; href: string; cover: ImageViewModel };
 }
 
 export interface HomepageSectionIntroViewModel {
@@ -110,7 +124,7 @@ function sectionIntro(
 function resolvedMedia(media: MediaAsset, locale: Locale, fallbackAlt: string): ImageViewModel {
   const translation = media.translations[locale];
   if (!translation) throw new Error(`Missing ${locale} media translation: ${media.id}.`);
-  return { id: media.id, src: media.src, width: media.width, height: media.height, ...translation, alt: translation.alt.trim() || fallbackAlt };
+  return { id: media.id, src: media.src, width: media.width, height: media.height, ...(media.focus ? { focus: media.focus } : {}), ...translation, alt: translation.alt.trim() || fallbackAlt };
 }
 
 function projectCover(project: ResolvedProject): ImageViewModel {
@@ -168,8 +182,10 @@ export const getHomepageViewModel = cache(async (locale: Locale) => {
     contentRepository.getTestimonials(locale),
   ]);
 
-  const featuredProjectCards = projects.slice(0, 4).map((project) => projectCard(project));
-  const homepageProjectCards = featuredProjectCards;
+  const featuredProjectCards = projects.slice(0, 6).map((project) => projectCard(project));
+  const homepageProjectCards = featuredProjectCards.slice(0, 4);
+  const showcaseSource = projects.find((project) => project.id === homepage.buildShowcase.projectId) ?? projects[0];
+  const showcaseProject = showcaseSource ? projectCard(showcaseSource) : undefined;
   const employment = settings.identity.employment;
   const localizedEmployment = employment?.enabled && employment.translations[locale]
     ? { ...employment.translations[locale]!, url: employment.url }
@@ -192,7 +208,19 @@ export const getHomepageViewModel = cache(async (locale: Locale) => {
       profile: settings.identity.profileSrc && settings.identity.profileWidth && settings.identity.profileHeight
         ? { id: "profile-primary", src: settings.identity.profileSrc, width: settings.identity.profileWidth, height: settings.identity.profileHeight, alt: homepage.about.profileAlt }
         : undefined,
+      galleryHint: homepage.hero.galleryHint ?? "",
     } satisfies HeroViewModel,
+    gallery: featuredProjectCards,
+    buildShowcase: {
+      locale,
+      enabled: homepage.buildShowcase.enabled,
+      eyebrow: homepage.buildShowcase.eyebrow,
+      steps: homepage.buildShowcase.steps,
+      tools: homepage.buildShowcase.tools,
+      events: homepage.buildShowcase.events,
+      eventTimeLabel: homepage.buildShowcase.eventTimeLabel,
+      project: showcaseProject ? { title: showcaseProject.title, href: showcaseProject.href, cover: showcaseProject.cover } : undefined,
+    } satisfies BuildShowcaseViewModel,
     projects: {
       locale,
       intro: sectionIntro(homepage.sections, "featured-projects"),

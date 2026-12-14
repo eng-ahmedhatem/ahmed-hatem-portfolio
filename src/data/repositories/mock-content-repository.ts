@@ -24,6 +24,7 @@ import { isPublicPost, isPublicProject, isPublicTestimonial } from "../../domain
 import { defaultTestimonials } from "../defaults/testimonials";
 import { contactFeedback } from "../defaults/contact-feedback";
 import { withHomepageCopyDefaults } from "../defaults/homepage-copy";
+import { defaultBuildShowcase, defaultBuildShowcaseSettings } from "../defaults/build-showcase";
 
 import { mockCategories } from "../mock/categories";
 import { mockHomepage } from "../mock/homepage";
@@ -223,6 +224,10 @@ export class MockContentRepository implements ContentRepository {
       locale,
       actions: this.snapshot.homepage.actions,
       contact: { ...translation.contact, form: contactFeedback(translation.contact.form, locale) },
+      buildShowcase: {
+        ...(homepage.buildShowcase ?? defaultBuildShowcaseSettings),
+        ...(translation.buildShowcase ?? defaultBuildShowcase[locale]),
+      },
       testimonials: {
         enabled: (this.snapshot.homepage.testimonials ?? defaultTestimonials).enabled,
         ...(this.snapshot.homepage.testimonials ?? defaultTestimonials).translations[locale],

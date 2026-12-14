@@ -727,3 +727,19 @@
 .testimonialPreview > section { padding: 1.5rem; }
 .testimonialPreview > section > div { padding: 0; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .previewCaption { padding: 1rem 1.5rem; border-block-end: 1px solid var(--border); color: var(--text-secondary); font-size: .9375rem; }
+
+/* Focal point picker: the dot marks the part of the image every crop keeps in view. */
+.focusPicker { display: grid; gap: 0.65rem; }
+.focusPicker > span { display: grid; gap: 0.2rem; color: #bac7d8; font-size: var(--text-sm); font-weight: 700; }
+.focusPicker > span small { color: #7d93aa; font-weight: 400; }
+.focusBody { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0.9rem; align-items: start; }
+.focusCanvas { position: relative; display: block; padding: 0; border: 1px solid #26384d; border-radius: 0.55rem; overflow: hidden; background: #050d16; cursor: crosshair; direction: ltr; }
+.focusCanvas img { display: block; inline-size: 100%; block-size: auto; max-block-size: 22rem; object-fit: contain; user-select: none; }
+.focusCanvas i { position: absolute; inline-size: 1.6rem; block-size: 1.6rem; margin: -0.8rem 0 0 -0.8rem; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #1689ef, 0 0 0 9999px rgb(0 0 0 / 0.18); pointer-events: none; }
+.focusCanvas:focus-visible { outline: 2px solid #1689ef; outline-offset: 3px; }
+.focusPreviews { display: grid; grid-template-columns: 1.4fr 1fr; gap: 0.6rem; align-items: end; }
+.focusPreviews figure { display: grid; gap: 0.35rem; margin: 0; }
+.focusPreviews figure > div { inline-size: 100%; border: 1px solid #26384d; border-radius: 0.45rem; background-size: cover; background-repeat: no-repeat; }
+.focusPreviews figcaption { color: #7d93aa; font-size: var(--text-sm); }
+.focusPreviews button { grid-column: 1 / -1; justify-self: start; min-block-size: 2.4rem; padding-inline: 0.8rem; border: 1px solid #26384d; border-radius: 0.45rem; background: transparent; color: #bac7d8; cursor: pointer; }
+@media (max-width: 760px) { .focusBody { grid-template-columns: 1fr; } }

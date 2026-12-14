@@ -188,7 +188,32 @@ export interface ContactFormTranslation {
   contactMethods: readonly { value: string; label: string }[];
 }
 
+export interface BuildShowcaseStep {
+  label: string;
+  title: string;
+  detail: string;
+}
+
+/** Editorial copy for the scroll-driven "build → connect → automate" section. */
+export interface BuildShowcaseTranslation {
+  eyebrow: string;
+  /** Exactly three steps: build, connect, automate. */
+  steps: readonly BuildShowcaseStep[];
+  /** Tools that get wired to the site during the "connect" step. */
+  tools: readonly string[];
+  /** Notifications that appear one after another during the "automate" step. */
+  events: readonly string[];
+  eventTimeLabel: string;
+}
+
+export interface BuildShowcaseSettings {
+  enabled: boolean;
+  /** Project whose cover appears inside the browser. Defaults to the first featured project. */
+  projectId?: string;
+}
+
 export interface HomepageTranslation {
+  buildShowcase?: BuildShowcaseTranslation;
   hero: {
     name: string;
     role: string;
@@ -200,6 +225,8 @@ export interface HomepageTranslation {
     capabilityLabel: string;
     capabilities: readonly string[];
     blueprint: HeroBlueprintTranslation;
+    /** Short hint under the hero inviting the visitor to scroll through the project gallery. */
+    galleryHint?: string;
   };
   projects: {
     viewProjectLabel: string;
@@ -230,6 +257,7 @@ export interface HomepageTranslation {
 export interface Homepage {
   id: string;
   testimonials?: TestimonialsSettings;
+  buildShowcase?: BuildShowcaseSettings;
   actions: {
     primaryTarget: PageKey;
     secondaryTarget: PageKey;
@@ -238,9 +266,10 @@ export interface Homepage {
   sections: readonly HomepageSection[];
 }
 
-export interface ResolvedHomepage extends HomepageTranslation {
+export interface ResolvedHomepage extends Omit<HomepageTranslation, "buildShowcase"> {
   id: string;
   testimonials: { enabled: boolean } & TestimonialsCopy;
+  buildShowcase: BuildShowcaseSettings & BuildShowcaseTranslation;
   locale: Locale;
   actions: Homepage["actions"];
   sections: readonly (HomepageSectionTranslation & {
@@ -251,11 +280,18 @@ export interface ResolvedHomepage extends HomepageTranslation {
   alternatePaths: TranslationState<string>;
 }
 
+/** Point of interest inside an image, in percent (0–100) from the top-left corner. Crops keep it in view. */
+export interface MediaFocus {
+  x: number;
+  y: number;
+}
+
 export interface MediaAsset {
   id: string;
   src: string;
   width: number;
   height: number;
+  focus?: MediaFocus;
   translations: TranslationState<{
     alt: string;
     caption?: string;
