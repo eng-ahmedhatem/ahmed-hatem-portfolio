@@ -43,6 +43,8 @@ export interface GalleryOptions {
   rtl: boolean;
   onFront: (index: number) => void;
   onSelect: (index: number) => void;
+  /** Called once if this device cannot keep the wall smooth; the caller should dispose it. */
+  onSlow: () => void;
 }
 
 export interface GalleryScene {
@@ -144,7 +146,7 @@ function optimizedUrl(src: string, width: number) {
   return `/_next/image?url=${encodeURIComponent(src)}&w=${width}&q=75`;
 }
 
-export function createGalleryScene({ elements, items, rtl, onFront, onSelect }: GalleryOptions): GalleryScene | null {
+export function createGalleryScene({ elements, items, rtl, onFront, onSelect, onSlow }: GalleryOptions): GalleryScene | null {
   const { wrap, stage, canvas, copy, portrait, hint, caption } = elements;
   const mobile = window.matchMedia("(max-width: 767px)").matches;
   // Same breakpoint as the stacked hero layout: portrait centred, wall centred behind it.
@@ -153,11 +155,12 @@ export function createGalleryScene({ elements, items, rtl, onFront, onSelect }: 
 
   let renderer: WebGLRenderer;
   try {
-    renderer = new WebGLRenderer({ canvas, antialias: !mobile, alpha: false, powerPreference: "high-performance" });
+    // MSAA only where pixels are large enough for jaggies to show.
+    renderer = new WebGLRenderer({ canvas, antialias: !mobile && (window.devicePixelRatio || 1) <= 1, alpha: false, powerPreference: "high-performance" });
   } catch {
     return null;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.5));
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(mobile ? 64 : 42, 1, 0.1, 100);
@@ -185,6 +188,11 @@ export function createGalleryScene({ elements, items, rtl, onFront, onSelect }: 
   const loader = new TextureLoader();
   loader.setCrossOrigin("anonymous");
   let disposed = false;
+  // Loop state; rendering runs only while the hero is on screen and the tab is visible.
+  let inView = true;
+  let frame = 0;
+  let last = performance.now();
+  let continuous = false;
 
   const itemCount = items.length;
   for (let index = 0; index < SCREEN_COUNT; index += 1) {
@@ -243,6 +251,7 @@ export function createGalleryScene({ elements, items, rtl, onFront, onSelect }: 
         coverFit(uniforms, image, item.focus);
         revealStart.set(uniforms, performance.now() + (itemIndex + order * itemCount) * 60);
       });
+      wake();
     };
     loader.load(optimizedUrl(item.src, textureWidth), apply, undefined, () => {
       // The optimizer refuses hosts it does not know; try the original file instead.
@@ -258,6 +267,7 @@ export function createGalleryScene({ elements, items, rtl, onFront, onSelect }: 
     materials.forEach((material) => {
       (material.uniforms as ScreenUniforms).dim.value = light ? 0.18 : 0.3;
     });
+    wake();
   }
   readTheme();
   const themeObserver = new MutationObserver(readTheme);
@@ -269,6 +279,7 @@ export function createGalleryScene({ elements, items, rtl, onFront, onSelect }: 
     renderer.setSize(clientWidth, clientHeight, false);
     camera.aspect = clientWidth / clientHeight;
     camera.updateProjectionMatrix();
+    wake();
   }
   resize();
   const resizeObserver = new ResizeObserver(resize);
@@ -282,6 +293,7 @@ export function createGalleryScene({ elements, items, rtl, onFront, onSelect }: 
   function handlePointerMove(event: PointerEvent) {
     if (event.pointerType !== "mouse") return;
     pointerTarget.set((event.clientX / window.innerWidth) * 2 - 1, -(event.clientY / window.innerHeight) * 2 + 1);
+    wake();
   }
   function handleClick() {
     if (hovered) onSelect(hovered.userData.itemIndex as number);
@@ -290,15 +302,15 @@ export function createGalleryScene({ elements, items, rtl, onFront, onSelect }: 
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     canvas.addEventListener("click", handleClick);
   }
+  window.addEventListener("scroll", wake, { passive: true });
 
-  // Run only while the hero is on screen and the tab is visible.
-  let inView = true;
-  let frame = 0;
-  let last = performance.now();
   const startedAt = performance.now();
   let smoothed = -1;
-  let drift = 0;
   let lastFront = -1;
+  // Frame budget: sample the gap between consecutive frames while animating.
+  // A device that cannot hold ~30fps gets the static hero instead of lag.
+  const frameGaps: number[] = [];
+  let judged = false;
   const world = new Vector3();
 
   function progress() {
@@ -309,15 +321,30 @@ export function createGalleryScene({ elements, items, rtl, onFront, onSelect }: 
 
   function render(now: number) {
     frame = 0;
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const gap = now - last;
+    const dt = Math.min(0.05, gap / 1000);
     last = now;
+    if (!judged && continuous) {
+      frameGaps.push(gap);
+      const median = (values: number[]) => [...values].sort((x, y) => x - y)[Math.floor(values.length / 2)] ?? 0;
+      // Clearly struggling (under ~10fps) after a handful of frames: bail out early.
+      const spent = frameGaps.reduce((total, value) => total + value, 0);
+      const early = frameGaps.length >= 3 && (spent > 1200 || frameGaps.length >= 8) && median(frameGaps) > 60;
+      const settled = frameGaps.length >= 40;
+      if (early || settled) {
+        judged = true;
+        if (early || median(frameGaps.slice(5)) > 34) {
+          onSlow();
+          return;
+        }
+      }
+    }
 
     const target = progress();
     smoothed = smoothed < 0 ? target : smoothed + (target - smoothed) * (1 - Math.exp(-dt / 0.11));
     const p = smoothed;
     const intro = easeOutExpo(Math.min(1, (now - startedAt) / 2200));
     pointer.lerp(pointerTarget, 1 - Math.exp(-dt / 0.35));
-    if (p < 0.02) drift += dt * 0.03;
 
     // Hero phase: the copy and portrait step aside.
     const leave = clamp01(p / HERO_PHASE);
@@ -333,9 +360,8 @@ export function createGalleryScene({ elements, items, rtl, onFront, onSelect }: 
     const whole = Math.min(turns - 1, Math.floor(position));
     const fraction = position - whole;
     const turn = (whole + (position >= turns ? 1 : smoothstep(clamp01((fraction - 0.3) / 0.4)))) * STEP;
-    const settled = drift * (1 - leave) + Math.round(drift / STEP) * STEP * leave;
     const restOffset = stacked ? 0 : (rtl ? 0.55 : -0.55) * (1 - leave);
-    ring.rotation.y = (rtl ? 1 : -1) * (settled + turn) + restOffset + pointer.x * 0.05 + (1 - intro) * (rtl ? -1.2 : 1.2);
+    ring.rotation.y = (rtl ? 1 : -1) * turn + restOffset + pointer.x * 0.05 + (1 - intro) * (rtl ? -1.2 : 1.2);
     camera.position.set(0, 0.35 + pointer.y * 0.12, (1 - leave) * 1.4);
     camera.lookAt(0, 0.1 - leave * 0.25, -radius);
 
@@ -363,25 +389,39 @@ export function createGalleryScene({ elements, items, rtl, onFront, onSelect }: 
       canvas.style.cursor = hovered ? "pointer" : "";
     }
 
+    let busy = Math.abs(target - smoothed) > 0.0002 || intro < 1 || pointer.distanceToSquared(pointerTarget) > 1e-6;
     for (const screen of screens) {
       const data = screen.userData as { itemIndex: number; hover: number };
-      data.hover += ((hovered === screen ? 1 : 0) - data.hover) * (1 - Math.exp(-dt / 0.12));
+      const hoverGoal = hovered === screen ? 1 : 0;
+      data.hover += (hoverGoal - data.hover) * (1 - Math.exp(-dt / 0.12));
+      if (Math.abs(hoverGoal - data.hover) > 0.002) busy = true;
       screen.getWorldPosition(world);
       const facing = clamp01(-world.z / radius);
       const uniforms = (screen.material as ShaderMaterial).uniforms as ScreenUniforms;
       uniforms.glow.value = facing * facing * 0.8 + data.hover * 0.4 + (data.itemIndex === front && p > HERO_PHASE ? 0.25 : 0);
       const reveal = revealStart.get(uniforms);
-      if (reveal !== undefined && uniforms.ready.value < 1) uniforms.ready.value = easeOutExpo(clamp01((now - reveal) / 1100));
+      if (reveal !== undefined && uniforms.ready.value < 1) {
+        uniforms.ready.value = easeOutExpo(clamp01((now - reveal) / 1100));
+        busy = true;
+      }
       screen.parent?.scale.setScalar(1 + data.hover * 0.04);
     }
 
     renderer.render(scene, camera);
-    schedule();
+    // Render on demand: once everything has settled the GPU does no work at all.
+    continuous = busy;
+    if (busy) schedule();
   }
 
   function schedule() {
     if (disposed || frame || !inView || document.hidden) return;
     frame = requestAnimationFrame(render);
+  }
+  function wake() {
+    if (frame) return;
+    continuous = false;
+    last = performance.now();
+    schedule();
   }
   function stop() {
     if (frame) cancelAnimationFrame(frame);
@@ -415,6 +455,7 @@ export function createGalleryScene({ elements, items, rtl, onFront, onSelect }: 
       themeObserver.disconnect();
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("scroll", wake);
       canvas.removeEventListener("click", handleClick);
       geometry.dispose();
       materials.forEach((material) => material.dispose());

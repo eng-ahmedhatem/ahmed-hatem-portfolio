@@ -11,6 +11,7 @@ import type { HeroViewModel, ProjectCardViewModel } from "@/features/site/view-m
 import styles from "./gallery-hero.module.css";
 
 const MAX_SCREENS = 6;
+const SLOW_KEY = "ah-gallery-slow";
 
 /**
  * Hero with a wall of project screens around the visitor. The copy, portrait and
@@ -41,7 +42,11 @@ export function GalleryHero({ hero, projects }: { hero: HeroViewModel; projects:
     if (!wrap || !stage || !canvas || !copy || !caption || items.length < 2) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (motion.matches || connection?.saveData) return;
+    let tooSlow = false;
+    try {
+      tooSlow = window.sessionStorage.getItem(SLOW_KEY) === "1";
+    } catch {}
+    if (motion.matches || connection?.saveData || tooSlow) return;
 
     let cancelled = false;
     let dispose: (() => void) | undefined;
@@ -56,6 +61,15 @@ export function GalleryHero({ hero, projects }: { hero: HeroViewModel; projects:
         onSelect: (index) => {
           const target = items[index];
           if (target) router.push(target.href);
+        },
+        onSlow: () => {
+          // This device cannot keep the wall smooth: keep the static hero for this visit.
+          try {
+            window.sessionStorage.setItem(SLOW_KEY, "1");
+          } catch {}
+          dispose?.();
+          dispose = undefined;
+          setActive(false);
         },
       });
       if (!scene) return;

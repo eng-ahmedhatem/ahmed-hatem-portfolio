@@ -16,7 +16,6 @@ export function Testimonials({ view }: { view: TestimonialsView }) {
           <span className={styles.eyebrow}>{view.eyebrow}</span>
           <h2 id="testimonials-title">{view.title}</h2>
           <p>{view.summary}</p>
-          <svg className={styles.signature} viewBox="0 0 120 32" fill="none" aria-hidden="true"><path d="M1 17h33l9-12 12 23 12-16 7 5h45" stroke="currentColor" strokeWidth="1.5" /><circle cx="116" cy="17" r="3" fill="currentColor" /></svg>
         </Reveal>
         <TestimonialCarousel locale={view.locale}>
           {view.items.map((item) => (

@@ -118,7 +118,10 @@ function sectionIntro(
 ): HomepageSectionIntroViewModel {
   const section = sections.find((candidate) => candidate.type === type);
   if (!section) throw new Error(`Missing homepage section: ${type}.`);
-  return section;
+  // Eyebrows were written as "03 / About"; the homepage order changed, so the
+  // ordinal no longer matches what the visitor sees. Show the label alone.
+  const eyebrow = section.eyebrow?.replace(/^\s*[0-9\u0660-\u0669]{1,2}\s*[/·—-]\s*/, "");
+  return { ...section, eyebrow };
 }
 
 function resolvedMedia(media: MediaAsset, locale: Locale, fallbackAlt: string): ImageViewModel {

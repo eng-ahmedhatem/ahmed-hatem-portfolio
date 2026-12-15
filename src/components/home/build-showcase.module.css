@@ -70,13 +70,13 @@
 .shot img { inline-size: 100%; block-size: 100%; object-fit: cover; transform: scale(1.18); }
 
 .events { position: absolute; inset-inline-end: 0.85rem; inset-block-end: 0.85rem; display: grid; gap: 0.4rem; inline-size: min(17rem, 56%); margin: 0; padding: 0; list-style: none; }
-.events li { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.65rem; border-radius: 0.75rem; background: color-mix(in srgb, var(--surface) 88%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 9%, transparent), 0 0.75rem 1.9rem -0.6rem rgb(var(--shadow-rgb) / 0.4); backdrop-filter: blur(10px); color: var(--text-primary); font-size: 0.8125rem; line-height: 1.4; }
+.events li { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.65rem; border-radius: 0.75rem; background: color-mix(in srgb, var(--surface) 96%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 9%, transparent), 0 0.75rem 1.9rem -0.6rem rgb(var(--shadow-rgb) / 0.4); color: var(--text-primary); font-size: 0.8125rem; line-height: 1.4; }
 .ok { display: grid; flex: none; place-items: center; inline-size: 1.35rem; block-size: 1.35rem; border-radius: 50%; background: #1f9d63; }
 .ok svg { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .eventText { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .events small { flex: none; margin-inline-start: auto; color: var(--text-muted); font-size: 0.75rem; }
 
-.tool { position: absolute; display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem; padding-inline-end: 1rem; border: 1px solid var(--glass-border); border-radius: 0.9rem; background: var(--glass-strong); box-shadow: 0 1rem 2rem -1.25rem rgb(var(--shadow-rgb) / 0.5); backdrop-filter: blur(12px); color: var(--text-primary); font-size: 0.9375rem; font-weight: 600; white-space: nowrap; translate: -50% -50%; }
+.tool { position: absolute; display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem; padding-inline-end: 1rem; border: 1px solid var(--glass-border); border-radius: 0.9rem; background: var(--surface); box-shadow: 0 1rem 2rem -1.25rem rgb(var(--shadow-rgb) / 0.5); color: var(--text-primary); font-size: 0.9375rem; font-weight: 600; white-space: nowrap; translate: -50% -50%; }
 .tool[data-slot="0"] { left: 9%; top: 20%; }
 .tool[data-slot="1"] { left: 9%; top: 76%; }
 .tool[data-slot="2"] { left: 91%; top: 22%; }
