@@ -12,7 +12,7 @@ import type { ProjectCardViewModel } from "@/features/site/view-models";
 
 import styles from "./work-archive.module.css";
 
-const PROJECTS_PER_PAGE = 4;
+const PROJECTS_PER_PAGE = 6;
 
 function filterKeys(filter: { key: string; keys?: readonly string[] }) {
   return filter.keys?.length ? filter.keys : [filter.key];
@@ -182,7 +182,7 @@ export function WorkArchive({
                     width={item.cover.width}
                     height={item.cover.height}
                     alt={item.cover.alt}
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                    sizes="(max-width: 608px) 100vw, 50vw"
                     loading={index === 0 ? "eager" : "lazy"}
                   />
                   <span className={styles.mediaAction} aria-hidden="true">

@@ -79,8 +79,15 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(2.25rem, 4vw, 4.5rem) clamp(1rem, 2vw, 1.75rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(3rem, 6vw, 6rem) clamp(1.5rem, 4vw, 4rem);
+}
+
+/* Editorial stagger: the second column sits lower, so the wall reads as a sequence. */
+@media (min-width: 68.01rem) {
+  .project:nth-child(even) {
+    margin-block-start: clamp(4rem, 9vw, 8rem);
+  }
 }
 
 .project {
@@ -101,6 +108,13 @@
   font-size: var(--text-sm);
   font-weight: 700;
   letter-spacing: 0.025em;
+}
+
+.projectMeta span:last-child {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .projectMeta span:first-child {
@@ -190,7 +204,7 @@
 }
 
 .copy h2 {
-  font-size: clamp(1.05rem, 1.35vw, 1.3rem);
+  font-size: clamp(1.4rem, 2.1vw, 2rem);
   font-weight: 680;
   letter-spacing: -0.035em;
   line-height: 1.2;
@@ -218,10 +232,11 @@
   display: -webkit-box;
   overflow: hidden;
   color: var(--text-secondary);
-  font-size: var(--text-sm);
-  line-height: 1.75;
+  max-inline-size: 36rem;
+  font-size: 1rem;
+  line-height: 1.8;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
 }
 
 .open {
@@ -344,9 +359,6 @@
     display: none;
   }
 
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 48rem) {
@@ -422,4 +434,46 @@
   .media:hover img {
     transform: none;
   }
+}
+
+/*
+ * Scroll-linked reveal: as a project enters the viewport its frame opens and the
+ * screenshot settles from a slight zoom. Driven by the browser's scroll timeline
+ * (no JS); browsers without it, and reduced-motion visitors, get the static card.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .media {
+      animation: project-frame linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 38%;
+    }
+
+    .media img {
+      animation: project-shot linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+
+    .copy {
+      animation: project-copy linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 30%;
+    }
+  }
+}
+
+@keyframes project-frame {
+  from { clip-path: inset(12% 7% 0 7% round 1.5rem); opacity: 0.35; }
+  to { clip-path: inset(0 0 0 0 round 0); opacity: 1; }
+}
+
+@keyframes project-shot {
+  from { scale: 1.16; translate: 0 -3%; }
+  to { scale: 1; translate: 0 3%; }
+}
+
+@keyframes project-copy {
+  from { opacity: 0; translate: 0 1.5rem; }
+  to { opacity: 1; translate: 0 0; }
 }
