@@ -129,6 +129,11 @@
 
 }
 
+@media (max-width: 767px) {
+  .header { margin-inline: auto; text-align: center; }
+  .summary { margin-inline: auto; }
+}
+
 @media (max-width: 38rem) {
   .section {
     padding-block: 4.75rem;

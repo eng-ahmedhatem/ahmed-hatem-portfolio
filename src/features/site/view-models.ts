@@ -107,7 +107,7 @@ function pageHref(locale: Locale, page: PageKey): string {
 
 function normalizePrimaryArabicHref(href: string): string {
   if (href === "/ar") return "/";
-  if (href.startsWith("/ar#")) return href.slice(3);
+  if (href.startsWith("/ar#")) return `/${href.slice(3)}`;
   if (href.startsWith("/ar/")) return href.slice(3);
   return href;
 }

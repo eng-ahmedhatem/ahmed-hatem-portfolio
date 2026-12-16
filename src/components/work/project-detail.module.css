@@ -568,3 +568,11 @@
     transition-duration: 0.01ms;
   }
 }
+
+/* Phones: centred case-study masthead. */
+@media (max-width: 767px) {
+  .intro { margin-inline: auto; text-align: center; }
+  .eyebrow { justify-content: center; }
+  .intro h1, .summary { margin-inline: auto; }
+  .liveLink { margin-inline: auto; }
+}

@@ -458,3 +458,10 @@
     transition-duration: 0.01ms;
   }
 }
+
+/* Phones: centred article header. */
+@media (max-width: 767px) {
+  .titleBlock { text-align: center; }
+  .meta { justify-content: center; }
+  .header h1 { margin-inline: auto; }
+}

@@ -123,3 +123,12 @@
   .wrap[data-enhanced] .progress { inset-block-end: auto; position: static; margin-block-start: 1rem; gap: 1rem; }
   .progress span { inline-size: 4.75rem; }
 }
+
+/* Phones: centred copy and step progress. */
+@media (max-width: 767px) {
+  .copy { text-align: center; }
+  .eyebrow { justify-content: center; text-align: center; }
+  .eyebrow i { display: none; }
+  .stepDetail { margin-inline: auto; }
+  .wrap[data-enhanced] .progress { justify-content: center; }
+}

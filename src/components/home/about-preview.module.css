@@ -222,6 +222,15 @@
   }
 }
 
+/* Phones: centred story and record. */
+@media (max-width: 767px) {
+  .story, .summary { margin-inline: auto; text-align: center; }
+  .facts > div, .facts > .years { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 0.6rem; text-align: center; }
+  .years dt { order: 2; }
+  .employment dd { justify-items: center; }
+  .skills ul { justify-items: center; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .employment a {
     transition: none;
