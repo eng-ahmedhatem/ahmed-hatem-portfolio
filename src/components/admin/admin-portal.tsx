@@ -13,14 +13,16 @@ import { createContentRecord } from "@/domain/content/new-record";
 const AdminContentEditor = dynamic(() => import("./admin-content-editor").then((m) => m.AdminContentEditor));
 const AdminInbox = dynamic(() => import("./admin-inbox").then((m) => m.AdminInbox));
 const AdminSecurity = dynamic(() => import("./admin-security").then((m) => m.AdminSecurity));
+const AdminExport = dynamic(() => import("./admin-export").then((m) => m.AdminExport));
+const AdminTeam = dynamic(() => import("./admin-team").then((m) => m.AdminTeam));
 import { AdminLogo } from "./admin-logo";
 import { AdminSeoSettings } from "./admin-seo-settings";
 import styles from "./admin.module.css";
 
-type View = "overview" | "content" | "messages" | "analytics" | "seo" | "security";
+type View = "overview" | "content" | "messages" | "analytics" | "export" | "team" | "seo" | "security";
 interface ContactItem { _id: string; name: string; email: string; phone?: string; service: string; details: string; locale: "ar" | "en"; status: "new" | "read" | "archived"; createdAt: string; }
 interface AnalyticsData { rangeDays: number; views: number; uniqueVisitors: number; byDevice: { _id: string; value: number }[]; byDay: { _id: string; value: number }[]; topPages: { _id: string; value: number }[]; }
-interface AuditItem { id: string; actorEmail?: string; action: string; entityKind?: string; entityId?: string; createdAt: string; }
+interface AuditItem { id: string; actorEmail?: string; action: string; entityKind?: string; entityId?: string; metadata?: Record<string, unknown>; createdAt: string; }
 
 const kindLabels: Record<ContentKind, string> = {
   "site-settings": "الهوية والملف الشخصي",
@@ -37,6 +39,8 @@ const viewLabels: Record<View, string> = {
   content: "إدارة المحتوى",
   messages: "طلبات التواصل",
   analytics: "تحليلات الزيارات",
+  export: "التصدير إلى WordPress",
+  team: "فريق الإدارة",
   seo: "الظهور في البحث",
   security: "الأمان والتشغيل",
 };
@@ -99,6 +103,30 @@ function recordValidationError(record: AdminContentRecord) {
   return null;
 }
 
+const creatableKinds = ["project", "post", "category", "testimonial"] as const;
+type CreatableKind = (typeof creatableKinds)[number];
+const createLabels: Record<CreatableKind, string> = { project: "مشروع جديد", post: "مقال جديد", category: "تصنيف جديد", testimonial: "رأي عميل جديد" };
+function isCreatable(kind: ContentKind): kind is CreatableKind {
+  return (creatableKinds as readonly string[]).includes(kind);
+}
+
+const auditVerbs: Record<string, string> = {
+  "content.create": "إضافة",
+  "content.update": "تعديل",
+  "content.delete": "حذف",
+  "asset.upload": "رفع صورة",
+  "contact.update": "تحديث رسالة",
+  "auth.login": "تسجيل دخول",
+};
+
+function describeAudit(item: AuditItem) {
+  const operation = typeof item.metadata?.operation === "string" ? item.metadata.operation : "";
+  if (operation === "admin.create") return { verb: "إضافة مشرف", target: String(item.metadata?.email ?? "") };
+  if (operation === "admin.delete") return { verb: "حذف مشرف", target: String(item.metadata?.email ?? "") };
+  const kind = item.entityKind && item.entityKind in kindLabels ? kindLabels[item.entityKind as ContentKind] : item.entityKind === "asset" ? "الوسائط" : item.entityKind === "contact" ? "الرسائل" : "";
+  return { verb: auditVerbs[item.action] ?? item.action, target: [kind, item.entityKind === "admin-user" ? "" : item.entityId].filter(Boolean).join(" / ") };
+}
+
 function MiniBars({ data }: { data: { _id: string; value: number }[] }) {
   const max = Math.max(1, ...data.map((item) => item.value));
   return <div className={styles.miniBars}>{data.map((item) => <div key={item._id} role="img" aria-label={`${item._id}: ${item.value} زيارة`} title={`${item._id}: ${item.value}`}><i aria-hidden="true" style={{ blockSize: `${Math.max(8, item.value / max * 100)}%` }} /><span aria-hidden="true">{item._id.slice(5)}</span></div>)}</div>;
@@ -108,6 +136,7 @@ export function AdminPortal() {
   const router = useRouter();
   const reduceMotion = useReducedMotion();
   const [view, setView] = useState<View>("overview");
+  const [recordQuery, setRecordQuery] = useState("");
   const [records, setRecords] = useState<AdminContentRecord[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [activeKind, setActiveKind] = useState<ContentKind>("homepage");
@@ -191,7 +220,10 @@ export function AdminPortal() {
         return href ? [{ href, locale }] : [];
       })
     : [];
-  const kindRecords = useMemo(() => records.filter((record) => record.kind === activeKind), [activeKind, records]);
+  const kindRecords = useMemo(() => {
+    const query = recordQuery.trim().toLowerCase();
+    return records.filter((record) => record.kind === activeKind && (!query || `${recordLabel(record)} ${record.entityId}`.toLowerCase().includes(query)));
+  }, [activeKind, records, recordQuery]);
   const counts = useMemo(() => ({
     projects: records.filter((item) => item.kind === "project").length,
     posts: records.filter((item) => item.kind === "post").length,
@@ -200,6 +232,7 @@ export function AdminPortal() {
 
   function chooseKind(kind: ContentKind) {
     setActiveKind(kind);
+    setRecordQuery("");
     setSelectedId(records.find((record) => record.kind === kind)?.entityId ?? "");
   }
 
@@ -310,7 +343,7 @@ export function AdminPortal() {
         <div className={styles.sidebarBrand}><AdminLogo variant="sidebar" preload /><div><b>Ahmed Hatem</b><small>Content Studio</small></div></div>
         <nav aria-label="التنقل في لوحة الإدارة">
           {([[
-            "overview", "نظرة عامة", "⌁"], ["content", "إدارة المحتوى", "◇"], ["messages", "طلبات التواصل", "✉"], ["analytics", "التحليلات", "↗"], ["seo", "SEO والربط", "◎"], ["security", "الأمان والتشغيل", "⊙"]] as [View, string, string][]).map(([key, label, icon]) => (
+            "overview", "نظرة عامة", "⌁"], ["content", "إدارة المحتوى", "◇"], ["messages", "طلبات التواصل", "✉"], ["analytics", "التحليلات", "↗"], ["export", "تصدير WordPress", "⇩"], ["team", "المشرفون", "◉"], ["seo", "SEO والربط", "◎"], ["security", "الأمان والتشغيل", "⊙"]] as [View, string, string][]).map(([key, label, icon]) => (
             <button type="button" key={key} title={label} data-active={view === key} aria-current={view === key ? "page" : undefined} onClick={() => setView(key)}><span aria-hidden="true">{icon}</span>{label}{key === "messages" && counts.messages ? <em>{counts.messages}</em> : null}</button>
           ))}
         </nav>
@@ -333,21 +366,26 @@ export function AdminPortal() {
                 </div>
                 <div className={styles.overviewGrid}>
                   <article className={styles.overviewPanel}><header><div><span>نشاط الزيارات</span><h2>آخر 30 يومًا</h2></div><button type="button" onClick={() => setView("analytics")}>كل التحليلات</button></header>{analytics?.byDay.length ? <MiniBars data={analytics.byDay} /> : <p className={styles.inlineEmpty}>{backgroundLoading ? "جارٍ تحميل الزيارات…" : backgroundFailures.includes("التحليلات") ? "تعذّر تحميل الزيارات." : "لا توجد زيارات مسجلة بعد."}</p>}</article>
-                  <article className={styles.quickPanel}><span>إجراء سريع</span><h2>ما الذي تريد إضافته؟</h2><button type="button" onClick={() => { create("project"); setView("content"); }}>مشروع جديد <b>＋</b></button><button type="button" onClick={() => { create("post"); setView("content"); }}>مقال جديد <b>＋</b></button></article>
+                  <article className={styles.quickPanel}><span>إجراء سريع</span><h2>ما الذي تريد إضافته؟</h2><button type="button" onClick={() => { create("project"); setView("content"); }}>مشروع جديد <b>＋</b></button><button type="button" onClick={() => { create("post"); setView("content"); }}>مقال جديد <b>＋</b></button><button type="button" onClick={() => setView("export")}>تصدير إلى WordPress <b>⇩</b></button></article>
                 </div>
-                <article className={styles.activityPanel}><header><div><span>سجل الإدارة</span><h2>آخر التغييرات المؤمنة</h2></div></header><div>{activity.length && !backgroundFailures.includes("سجل الإدارة") ? activity.slice(0, 8).map((item) => <div key={item.id}><time>{new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.createdAt))}</time><p><b>{item.action}</b><span>{item.entityKind} / {item.entityId}</span></p><small>{item.actorEmail}</small></div>) : <p className={styles.inlineEmpty}>{backgroundLoading ? "جارٍ تحميل سجل الإدارة…" : backgroundFailures.includes("سجل الإدارة") ? "تعذّر تحميل سجل الإدارة." : "سيظهر النشاط هنا بعد أول عملية حفظ."}</p>}</div></article>
+                <article className={styles.activityPanel}><header><div><span>سجل الإدارة</span><h2>آخر التغييرات المؤمنة</h2></div></header><div>{activity.length && !backgroundFailures.includes("سجل الإدارة") ? activity.slice(0, 8).map((item) => { const entry = describeAudit(item); return <div key={item.id}><time>{new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.createdAt))}</time><p><b>{entry.verb}</b><span>{entry.target}</span></p><small>{item.actorEmail}</small></div>; }) : <p className={styles.inlineEmpty}>{backgroundLoading ? "جارٍ تحميل سجل الإدارة…" : backgroundFailures.includes("سجل الإدارة") ? "تعذّر تحميل سجل الإدارة." : "سيظهر النشاط هنا بعد أول عملية حفظ."}</p>}</div></article>
               </>
             ) : null}
 
             {view === "content" ? (
               <div className={styles.contentWorkspace}>
-                <div className={styles.kindRail}>
-                  {(Object.keys(kindLabels) as ContentKind[]).map((kind) => <button type="button" key={kind} data-active={activeKind === kind} aria-pressed={activeKind === kind} onClick={() => chooseKind(kind)}>{kindLabels[kind]}<span>{records.filter((item) => item.kind === kind).length}</span></button>)}
-                  <div className={styles.createButtons}><button type="button" onClick={() => create("project")}>+ مشروع</button><button type="button" onClick={() => create("post")}>+ مقال</button><button type="button" onClick={() => create("category")}>+ تصنيف</button><button type="button" onClick={() => create("testimonial")}>+ رأي عميل</button></div>
+                <div className={styles.kindRail} role="tablist" aria-label="نوع المحتوى">
+                  {(Object.keys(kindLabels) as ContentKind[]).map((kind) => <button type="button" role="tab" key={kind} data-active={activeKind === kind} aria-selected={activeKind === kind} onClick={() => chooseKind(kind)}>{kindLabels[kind]}<span>{records.filter((item) => item.kind === kind).length}</span></button>)}
                 </div>
                 <div className={styles.recordRail}>
-                  <p>{kindLabels[activeKind]}</p>
-                  {kindRecords.map((record) => <button type="button" key={record.entityId} data-active={selectedId === record.entityId} aria-current={selectedId === record.entityId ? "true" : undefined} onClick={() => setSelectedId(record.entityId)}><b>{recordLabel(record)}</b><small>{record.entityId}</small><em data-dirty={dirtyRecords.has(recordKey(record))}>{dirtyRecords.has(recordKey(record)) ? "غير محفوظ" : recordStatus(record)}</em></button>)}
+                  <div className={styles.recordRailHead}>
+                    <p>{kindLabels[activeKind]}</p>
+                    {isCreatable(activeKind) ? <button type="button" className={styles.createButton} onClick={() => create(activeKind)}>+ {createLabels[activeKind]}</button> : null}
+                  </div>
+                  {records.filter((record) => record.kind === activeKind).length > 5 ? <input className={styles.recordSearch} type="search" value={recordQuery} onChange={(event) => setRecordQuery(event.target.value)} placeholder="ابحث بالعنوان…" aria-label={`ابحث في ${kindLabels[activeKind]}`} /> : null}
+                  {kindRecords.map((record) => <button type="button" key={record.entityId} data-active={selectedId === record.entityId} aria-current={selectedId === record.entityId ? "true" : undefined} onClick={() => setSelectedId(record.entityId)}><b>{recordLabel(record)}</b><em data-dirty={dirtyRecords.has(recordKey(record))} data-status={record.payload.status === "draft" ? "draft" : "live"}>{dirtyRecords.has(recordKey(record)) ? "غير محفوظ" : recordStatus(record)}</em></button>)}
+                  {!kindRecords.length ? <p className={styles.inlineEmpty}>{recordQuery ? "لا نتائج مطابقة." : "لا يوجد عناصر بعد."}</p> : null}
+                  {activeKind === "post" || activeKind === "project" ? <button type="button" className={styles.railLink} onClick={() => setView("export")}>تصدير {activeKind === "post" ? "المقالات" : "المشاريع"} إلى WordPress ⇩</button> : null}
                 </div>
                 <div className={styles.editorWorkspace}>
                   {selected ? <><div className={styles.editorToolbar}><div><small>{kindLabels[selected.kind]} · {recordStatus(selected)}{selectedIsDirty ? " · تغييرات غير محفوظة" : ""}</small><h2>{recordLabel(selected)}</h2></div><div>{selectedIsDirty ? <span className={styles.previewPending}>احفظ للمعاينة</span> : previewLinks.map((preview) => <a key={preview.locale} className={styles.previewButton} href={preview.href} target="_blank" rel="noreferrer">معاينة {preview.locale.toUpperCase()} ↗</a>)}{["project", "post", "category", "testimonial"].includes(selected.kind) ? <button type="button" className={styles.dangerButton} disabled={saving || removing} aria-busy={removing} onClick={() => void remove()}>{removing ? "جارٍ الحذف…" : "حذف"}</button> : null}<button type="button" className={styles.saveButton} onClick={() => void save()} disabled={saving || removing || !selectedIsDirty}>{saving ? "جارٍ الحفظ…" : selected.payload.status === "draft" ? "حفظ المسودة" : "حفظ ونشر"}</button></div></div><AdminContentEditor key={recordKey(selected)} record={selected} records={records} onChange={(next) => { const key = recordKey(next); editRevisions.current.set(key, (editRevisions.current.get(key) ?? 0) + 1); setRecords((current) => current.map((item) => item.kind === next.kind && item.entityId === next.entityId ? { ...next, updatedAt: item.updatedAt } : item)); setDirtyRecords((current) => new Set(current).add(key)); setNotice(""); setError(""); }} /></> : <div className={styles.emptyState}>اختر عنصرًا لتحريره.</div>}
@@ -368,6 +406,8 @@ export function AdminPortal() {
             ) : null}
 
             {view === "security" ? <AdminSecurity /> : null}
+            {view === "export" ? <AdminExport /> : null}
+            {view === "team" ? <AdminTeam /> : null}
             {view === "seo" ? (
               <>
                 <AdminSeoSettings

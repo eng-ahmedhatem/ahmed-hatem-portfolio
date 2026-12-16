@@ -245,6 +245,7 @@ export interface HomepageTranslation {
     primarySkill: string;
     secondarySkills: readonly string[];
     location?: string;
+    email?: string;
     profileAlt: string;
     actionLabel: string;
   };

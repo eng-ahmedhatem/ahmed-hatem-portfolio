@@ -197,6 +197,7 @@ const contentSchemas: Record<ContentKind, z.ZodType<Record<string, unknown>>> = 
         primarySkill: shortText,
         secondarySkills: z.array(shortText).max(20),
         location: z.string().trim().max(160).optional(),
+        email: z.union([z.literal(""), z.string().trim().email().max(320)]).optional(),
         profileAlt: shortText,
         actionLabel: shortText,
       }),

@@ -9,7 +9,7 @@ import { analyticsLocation } from "./analytics-event";
 import { withEmploymentDefaults } from "../src/data/defaults/employment";
 import { withTestimonialsDefaults } from "../src/data/defaults/testimonials";
 import { withHomepageCopyDefaults } from "../src/data/defaults/homepage-copy";
-import type { Homepage, SiteSettings } from "../src/domain/content/types";
+import type { BlogCategory, BlogPost, Homepage, Project, SiteSettings } from "../src/domain/content/types";
 
 import {
   SESSION_COOKIE,
@@ -21,6 +21,8 @@ import { ensureBackendReady } from "./backend";
 import { hasAuthConfiguration, serverConfig } from "./config";
 import { getBundledSnapshot, getPublicSnapshot, validateContentPayload } from "./content";
 import { CONTENT_KINDS, type ContentKind } from "./models";
+import { buildWordPressExport } from "./wordpress-export";
+import { handleAdminUsers } from "./admin-users";
 import { getAssetBucketName, getSupabaseAdmin, isDatabaseReady } from "./supabase";
 
 const contactSchema = z.object({
@@ -259,6 +261,42 @@ export async function handleCmsRequest(request: Request, path: readonly string[]
       throwSupabaseError(error, "Unable to export content");
       return json({ schemaVersion: 1, exportedAt: new Date().toISOString(), records: data ?? [] });
     }
+    const usersResponse = await handleAdminUsers(request, route, admin);
+    if (usersResponse) return usersResponse;
+
+    if (method === "GET" && route === "admin/export/wordpress") {
+      const params = new URL(request.url).searchParams;
+      const options = z.object({ type: z.enum(["posts", "projects"]), locale: z.enum(["ar", "en"]), drafts: z.enum(["0", "1"]).default("0") })
+        .safeParse({ type: params.get("type"), locale: params.get("locale"), drafts: params.get("drafts") ?? undefined });
+      if (!options.success) return json({ error: "اختر نوع التصدير واللغة." }, 400);
+      const { data, error } = await supabase.from("content_records").select("kind,payload").in("kind", ["post", "category", "project", "site-settings"]);
+      throwSupabaseError(error, "Unable to read content for export");
+      const rows = data ?? [];
+      const payloads = <T,>(kind: ContentKind) => rows.filter((row) => row.kind === kind).map((row) => row.payload as T);
+      const settings = payloads<SiteSettings>("site-settings")[0];
+      const brand = settings?.translations?.[options.data.locale]?.brandName ?? "Ahmed Hatem";
+      const result = buildWordPressExport({
+        type: options.data.type,
+        locale: options.data.locale,
+        includeDrafts: options.data.drafts === "1",
+        siteUrl: process.env.NEXT_PUBLIC_SITE_URL || serverConfig.appOrigin,
+        siteTitle: brand,
+        authorName: brand,
+        posts: payloads<BlogPost>("post"),
+        categories: payloads<BlogCategory>("category"),
+        projects: payloads<Project>("project"),
+      });
+      return new Response(result.xml, {
+        headers: {
+          "Content-Type": "application/xml; charset=utf-8",
+          "Content-Disposition": `attachment; filename="${result.filename}"`,
+          "Cache-Control": "no-store",
+          "X-Export-Items": String(result.items),
+          "X-Export-Skipped": String(result.skipped),
+        },
+      });
+    }
+
     if (method === "POST" && route === "admin/backup/validate") {
       const backup = z.object({ schemaVersion: z.literal(1), records: z.array(z.object({ kind: z.enum(CONTENT_KINDS), entity_id: entityIdSchema, payload: z.unknown() })).max(2000) }).safeParse(await requestJson(request));
       if (!backup.success) return json({ error: "صيغة النسخة غير صالحة." }, 400);

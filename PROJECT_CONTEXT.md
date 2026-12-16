@@ -258,6 +258,11 @@ Bundled seed data موجود في `src/data/mock/`. لا تستورده presenta
 
 المحرر يدعم العربية والإنجليزية، رفع الصور، preview لكل لغة، draft/published، featured projects، وترتيب المحتوى. الحفظ يستخدم optimistic concurrency عبر `updatedAt` ويرفض الكتابة فوق نسخة أحدث برسالة `409`.
 
+### تصدير WordPress وفريق الإدارة
+- `server/wordpress-export.ts`: يولّد ملف WXR 1.2 (المقالات أو المشاريع، لغة واحدة لكل ملف) ببلوكات Gutenberg، صور بارزة كمرفقات، تصنيفات/وسوم، وحقول SEO لـ Rank Math وYoast. المسار: `GET /api/cms/admin/export/wordpress?type=posts|projects&locale=ar|en&drafts=0|1`. لا يُصدَّر محتوى بلا ترجمة للغة المختارة.
+- `server/admin-users.ts`: عرض المشرفين لكل مشرف؛ الإضافة والحذف لمالك الموقع (`ADMIN_EMAIL`) فقط وبتأكيد كلمة مروره الحالية. لا يمكن حذف المالك أو الحساب الحالي. يُسجَّل التغيير في `admin_audit_log` بـ `entity_kind = admin-user` و`metadata.operation` لأن قائمة actions مقيدة بهجرة مطبّقة.
+- استعادة كلمة المرور بالبريد ما زالت لمالك الموقع فقط؛ المشرف الذي نسي كلمة مروره يحذفه المالك ويضيفه من جديد.
+
 ## 11. Supabase
 
 طبّق migrations بهذا الترتيب فقط:

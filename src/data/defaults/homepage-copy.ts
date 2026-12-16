@@ -61,6 +61,8 @@ const defaultLocation: Record<Locale, string> = {
   en: "Dakahlia, Egypt",
 };
 
+const defaultAboutEmail = "mr.ahmedhatem.mo@gmail.com";
+
 export function withHomepageCopyDefaults(homepage: Homepage): Homepage {
   return {
     ...homepage,
@@ -72,7 +74,7 @@ export function withHomepageCopyDefaults(homepage: Homepage): Homepage {
         ...copy,
         buildShowcase: copy.buildShowcase ?? defaultBuildShowcase[locale],
         hero: { ...copy.hero, galleryHint: copy.hero.galleryHint ?? defaultGalleryHint[locale], capabilities: JSON.stringify(original.hero.capabilities) === JSON.stringify(oldCapabilities[locale]) ? benefits[locale] : copy.hero.capabilities },
-        about: { ...copy.about, location: copy.about.location ?? defaultLocation[locale], secondarySkills: JSON.stringify(original.about.secondarySkills) === JSON.stringify(["MERN", "API Integrations", "Automation"]) ? supportingServices[locale] : copy.about.secondarySkills },
+        about: { ...copy.about, location: copy.about.location ?? defaultLocation[locale], email: copy.about.email ?? defaultAboutEmail, secondarySkills: JSON.stringify(original.about.secondarySkills) === JSON.stringify(["MERN", "API Integrations", "Automation"]) ? supportingServices[locale] : copy.about.secondarySkills },
       }];
     })),
     sections: homepage.sections.map((section) => ({ ...section, translations: Object.fromEntries(Object.entries(section.translations).map(([key, copy]) => [key, updateKnownCopy(copy, key as Locale)])) })),

@@ -242,3 +242,23 @@
   font-size: 1.05rem;
   font-weight: 600;
 }
+
+.email {
+  color: inherit;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 0.3em;
+  transition: color 180ms ease, text-decoration-color 180ms ease;
+}
+
+.email:hover {
+  color: var(--accent-strong);
+  text-decoration-color: currentColor;
+}
+
+.email:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 0.25rem;
+}
