@@ -236,3 +236,9 @@
     transition: none;
   }
 }
+
+.location dd {
+  color: var(--text-primary);
+  font-size: 1.05rem;
+  font-weight: 600;
+}

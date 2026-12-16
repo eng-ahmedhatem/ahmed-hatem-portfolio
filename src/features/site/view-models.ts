@@ -6,6 +6,7 @@ import { buildProjectFilters } from "@/features/site/project-filters";
 import type { ContentRepository } from "@/domain/content/repositories";
 import type {
   ContactFormTranslation,
+  LegalPageKey,
   HeroBlueprintTranslation,
   HomepageSectionType,
   Locale,
@@ -457,4 +458,9 @@ export const getContactPageViewModel = cache(async (locale: Locale) => {
       intro: { id: "contact-page", eyebrow: page.eyebrow, title: page.title },
     },
   };
+});
+
+export const getLegalPageViewModel = cache(async (locale: Locale, key: LegalPageKey) => {
+  const page = await contentRepository.getStaticPage(locale, key);
+  return { intro: page satisfies PageIntroViewModel, body: page.body, updatedAt: page.updatedAt };
 });

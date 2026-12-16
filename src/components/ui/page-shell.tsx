@@ -14,14 +14,16 @@ interface PageShellProps {
   intro: PageIntroViewModel;
   structuredData: Record<string, unknown>;
   children?: ReactNode;
+  /** Smaller title for pages whose headings are full sentences (legal pages). */
+  compactTitle?: boolean;
 }
 
-export function PageShell({ intro, structuredData, children }: PageShellProps) {
+export function PageShell({ intro, structuredData, children, compactTitle = false }: PageShellProps) {
   return (
     <main id="main-content" className={styles.main}>
       <StructuredData data={structuredData} />
       <Container>
-        <header className={styles.intro}>
+        <header className={styles.intro} data-compact={compactTitle || undefined}>
           <Reveal distance={14}>
             <p className={styles.eyebrow}>{intro.eyebrow}</p>
           </Reveal>

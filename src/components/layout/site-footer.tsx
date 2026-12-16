@@ -6,8 +6,8 @@ import { Container } from "../ui/container";
 import styles from "./site-footer.module.css";
 
 const labels = {
-  ar: { contact: "تواصل", pages: "الصفحات", top: "إلى الأعلى", lead: "مواقع تُبنى بعناية،\nوتعمل لصالح عملك." },
-  en: { contact: "Contact", pages: "Pages", top: "Back to top", lead: "Websites built with care,\nworking for your business." },
+  ar: { contact: "تواصل", pages: "الصفحات", top: "إلى الأعلى", lead: "مواقع تُبنى بعناية،\nوتعمل لصالح عملك.", legal: "روابط قانونية", terms: "الشروط والأحكام", refund: "سياسة الاستبدال والاسترجاع" },
+  en: { contact: "Contact", pages: "Pages", top: "Back to top", lead: "Websites built with care,\nworking for your business.", legal: "Legal", terms: "Terms & conditions", refund: "Refund & revision policy" },
 };
 
 export function SiteFooter({ settings }: { settings: ResolvedSiteSettings }) {
@@ -65,6 +65,10 @@ export function SiteFooter({ settings }: { settings: ResolvedSiteSettings }) {
 
         <div className={styles.bottom}>
           <p>{footerText}</p>
+          <nav className={styles.legal} aria-label={copy.legal}>
+            <Link href={settings.locale === "ar" ? "/terms" : "/en/terms"}>{copy.terms}</Link>
+            <Link href={settings.locale === "ar" ? "/refund-policy" : "/en/refund-policy"}>{copy.refund}</Link>
+          </nav>
           <a className={styles.toTop} href="#">
             {copy.top}
             <span aria-hidden="true">↑</span>

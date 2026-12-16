@@ -91,9 +91,9 @@
 }
 
 .intro h1 {
-  max-inline-size: 14ch;
+  max-inline-size: none;
   margin-block-start: clamp(1rem, 2vw, 1.6rem);
-  font-size: clamp(2.75rem, 5.4vw, 5.5rem);
+  font-size: clamp(2.3rem, 4.2vw, 4.25rem);
   font-weight: 650;
   letter-spacing: -0.067em;
   line-height: 0.94;
@@ -484,8 +484,8 @@
   }
 
   .intro h1 {
-    max-inline-size: 12ch;
-    font-size: clamp(3rem, 13vw, 4.8rem);
+    max-inline-size: none;
+    font-size: clamp(1.9rem, 8vw, 2.6rem);
   }
 
   .summary {

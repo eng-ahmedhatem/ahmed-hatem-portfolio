@@ -1,5 +1,6 @@
 import type { StaticPage } from "@/domain/content/types";
 
+import { legalPages } from "./legal-pages";
 import { createMockSeo } from "./seo";
 
 export const mockStaticPages: readonly StaticPage[] = [
@@ -65,4 +66,5 @@ export const mockStaticPages: readonly StaticPage[] = [
       en: { eyebrow: "Contact", title: "Start your website request with a clear scope.", summary: "Describe the project, service, and priorities you have in mind so the request starts with a useful brief.", body: [], seo: createMockSeo("Contact Ahmed Hatem", "Start a WordPress or custom website project request.") },
     },
   },
+  ...legalPages,
 ];

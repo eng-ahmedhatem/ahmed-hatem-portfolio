@@ -13,13 +13,14 @@ interface AboutPreviewProps {
     summary: string;
     primarySkill: string;
     secondarySkills: readonly string[];
+    location?: string;
     employment?: { label: string; role: string; company: string; description: string; url: string };
   };
 }
 
 const labels = {
-  ar: { focus: "مجالات العمل" },
-  en: { focus: "Areas of work" },
+  ar: { focus: "مجالات العمل", location: "العنوان" },
+  en: { focus: "Areas of work", location: "Based in" },
 };
 
 /**
@@ -45,6 +46,12 @@ export function AboutPreview({ about }: AboutPreviewProps) {
               <dt>{about.experienceUnit}</dt>
               <dd translate="no">{about.experienceNumber}</dd>
             </div>
+            {about.location?.trim() ? (
+              <div className={styles.location}>
+                <dt>{copy.location}</dt>
+                <dd>{about.location}</dd>
+              </div>
+            ) : null}
             {about.employment ? (
               <div className={styles.employment}>
                 <dt>{about.employment.label}</dt>

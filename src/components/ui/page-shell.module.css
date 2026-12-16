@@ -34,8 +34,8 @@
 }
 
 .intro h1 {
-  max-width: 18ch;
-  font-size: clamp(2.4rem, 4.6vw, 4.4rem);
+  max-width: none;
+  font-size: clamp(2.1rem, 3.7vw, 3.75rem);
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-display);
   text-wrap: balance;
@@ -159,4 +159,14 @@
 @media (max-width: 767px) {
   .intro { margin-inline: auto; text-align: center; }
   .intro h1, .summary { margin-inline: auto; }
+}
+
+@media (max-width: 767px) {
+  .intro h1 { font-size: clamp(1.75rem, 7.2vw, 2.4rem); }
+}
+
+.intro[data-compact] h1 { font-size: clamp(1.9rem, 3vw, 3rem); }
+
+@media (max-width: 767px) {
+  .intro[data-compact] h1 { font-size: clamp(1.3rem, 5.1vw, 1.75rem); }
 }

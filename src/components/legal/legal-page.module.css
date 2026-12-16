@@ -1,0 +1,9 @@
+.legal {
+  max-inline-size: 48rem;
+}
+
+.updated {
+  margin-block-end: 2rem;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}

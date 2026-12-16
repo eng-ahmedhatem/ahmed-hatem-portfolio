@@ -56,6 +56,11 @@ const supportingServices: Record<Locale, readonly string[]> = {
   en: ["Custom development", "Connected services", "Workflow automation"],
 };
 
+const defaultLocation: Record<Locale, string> = {
+  ar: "مصر - محافظة الدقهلية",
+  en: "Dakahlia, Egypt",
+};
+
 export function withHomepageCopyDefaults(homepage: Homepage): Homepage {
   return {
     ...homepage,
@@ -67,7 +72,7 @@ export function withHomepageCopyDefaults(homepage: Homepage): Homepage {
         ...copy,
         buildShowcase: copy.buildShowcase ?? defaultBuildShowcase[locale],
         hero: { ...copy.hero, galleryHint: copy.hero.galleryHint ?? defaultGalleryHint[locale], capabilities: JSON.stringify(original.hero.capabilities) === JSON.stringify(oldCapabilities[locale]) ? benefits[locale] : copy.hero.capabilities },
-        about: { ...copy.about, secondarySkills: JSON.stringify(original.about.secondarySkills) === JSON.stringify(["MERN", "API Integrations", "Automation"]) ? supportingServices[locale] : copy.about.secondarySkills },
+        about: { ...copy.about, location: copy.about.location ?? defaultLocation[locale], secondarySkills: JSON.stringify(original.about.secondarySkills) === JSON.stringify(["MERN", "API Integrations", "Automation"]) ? supportingServices[locale] : copy.about.secondarySkills },
       }];
     })),
     sections: homepage.sections.map((section) => ({ ...section, translations: Object.fromEntries(Object.entries(section.translations).map(([key, copy]) => [key, updateKnownCopy(copy, key as Locale)])) })),

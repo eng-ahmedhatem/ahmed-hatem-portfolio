@@ -1,5 +1,5 @@
 import { contentRepository } from "@/data/content-repository";
-import type { Locale, LocalizedRouteKind } from "@/domain/content/types";
+import { LEGAL_PAGE_KEYS, type Locale, type LocalizedRouteKind } from "@/domain/content/types";
 
 export interface SitemapItemViewModel {
   id: string;
@@ -23,6 +23,7 @@ const sectionForKind: Record<LocalizedRouteKind, SitemapSectionViewModel["id"]> 
   post: "blog",
   category: "categories",
   contact: "contact",
+  legal: "pages",
 };
 
 const fallbackTitles: Record<Locale, Record<LocalizedRouteKind, string>> = {
@@ -35,6 +36,7 @@ const fallbackTitles: Record<Locale, Record<LocalizedRouteKind, string>> = {
     post: "مقال",
     category: "تصنيف",
     contact: "التواصل",
+    legal: "صفحة قانونية",
   },
   en: {
     home: "Home",
@@ -45,6 +47,7 @@ const fallbackTitles: Record<Locale, Record<LocalizedRouteKind, string>> = {
     post: "Article",
     category: "Category",
     contact: "Contact",
+    legal: "Legal page",
   },
 };
 
@@ -63,11 +66,19 @@ export async function getSitemapViewModel(locale: Locale) {
     contentRepository.getPosts(locale),
     contentRepository.getCategories(locale),
   ]);
+  const legalTitles = await Promise.all(LEGAL_PAGE_KEYS.map(async (key): Promise<[string, string] | null> => {
+    try {
+      return [`route-${key}`, (await contentRepository.getStaticPage(locale, key)).eyebrow];
+    } catch {
+      return null;
+    }
+  }));
 
   const titles = new Map<string, string>([
     ...projects.map((item): [string, string] => [`route-${item.id}`, item.title]),
     ...posts.map((item): [string, string] => [`route-${item.id}`, item.title]),
     ...categories.map((item): [string, string] => [`route-${item.id}`, item.name]),
+    ...legalTitles.filter((entry): entry is [string, string] => entry !== null),
   ]);
 
   const sections = sectionOrder.map((id): SitemapSectionViewModel => ({ id, items: [] }));

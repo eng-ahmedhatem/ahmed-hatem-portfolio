@@ -1,4 +1,5 @@
 import type { BlogCategory, BlogPost, Homepage, Project, SiteSettings, StaticPage, Testimonial } from "../src/domain/content/types";
+import { legalPages } from "../src/data/mock/legal-pages";
 import { z } from "zod";
 import { withEmploymentDefaults } from "../src/data/defaults/employment";
 import { isPublicPost, isPublicProject, isPublicTestimonial } from "../src/domain/content/publication";
@@ -195,6 +196,7 @@ const contentSchemas: Record<ContentKind, z.ZodType<Record<string, unknown>>> = 
         details: z.array(z.string().max(2_000)).max(20),
         primarySkill: shortText,
         secondarySkills: z.array(shortText).max(20),
+        location: z.string().trim().max(160).optional(),
         profileAlt: shortText,
         actionLabel: shortText,
       }),
@@ -205,7 +207,7 @@ const contentSchemas: Record<ContentKind, z.ZodType<Record<string, unknown>>> = 
   }).passthrough(),
   "static-page": z.object({
     id: idSchema,
-    key: z.enum(["work", "blog", "about", "contact"]),
+    key: z.enum(["work", "blog", "about", "contact", "refund-policy", "terms"]),
     translations: bilingual(localizedPageTranslationSchema),
     updatedAt: dateSchema,
   }).passthrough(),
@@ -318,12 +320,36 @@ export function getBundledSnapshot(): PublicContentSnapshot {
   };
 }
 
+/** Legal pages added after launch fall back to their bundled text until saved in the CMS. */
+function withLegalPageDefaults(pages: StaticPage[]) {
+  const missing = legalPages.filter((page) => !pages.some((candidate) => candidate.key === page.key));
+  return [...pages, ...missing];
+}
+
+/**
+ * Pages introduced after an installation was seeded are inserted once so they
+ * appear in the CMS. Static pages cannot be deleted from the CMS, so this never
+ * resurrects something the owner removed.
+ */
+async function ensureLegalPages() {
+  const { error } = await getSupabaseAdmin()
+    .from("content_records")
+    .upsert(
+      legalPages.map((page) => ({ kind: "static-page", entity_id: page.id, payload: page as unknown as Record<string, unknown> })),
+      { onConflict: "kind,entity_id", ignoreDuplicates: true },
+    );
+  if (error) throw new Error(`Unable to add legal pages: ${error.message}`);
+}
+
 export async function seedContent() {
   if (!isDatabaseReady()) return false;
   // Seed a new installation only; never resurrect a record deleted in the CMS.
   const existing = await getSupabaseAdmin().from("content_records").select("id", { count: "exact", head: true });
   if (existing.error) throw new Error("Unable to inspect content initialization.");
-  if (existing.count) return true;
+  if (existing.count) {
+    await ensureLegalPages();
+    return true;
+  }
   const { error } = await getSupabaseAdmin()
     .from("content_records")
     .upsert(
@@ -359,7 +385,7 @@ export async function getPublicSnapshot(): Promise<PublicContentSnapshot> {
   return {
     siteSettings: withEmploymentDefaults(one<SiteSettings>("site-settings")),
     homepage: one<Homepage>("homepage"),
-    staticPages: many<StaticPage>("static-page"),
+    staticPages: withLegalPageDefaults(many<StaticPage>("static-page")),
     projects: many<Project>("project").filter(isPublicProject),
     posts: many<BlogPost>("post").filter(isPublicPost),
     categories: many<BlogCategory>("category"),

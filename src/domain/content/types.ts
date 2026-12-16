@@ -4,6 +4,8 @@ export type Locale = (typeof SUPPORTED_LOCALES)[number];
 export type Direction = "rtl" | "ltr";
 export type TranslationState<T> = Partial<Record<Locale, T>>;
 export type PageKey = "home" | "work" | "blog" | "about" | "contact";
+export const LEGAL_PAGE_KEYS = ["refund-policy", "terms"] as const;
+export type LegalPageKey = (typeof LEGAL_PAGE_KEYS)[number];
 
 export interface SeoRobots {
   index: boolean;
@@ -242,6 +244,7 @@ export interface HomepageTranslation {
     details: readonly string[];
     primarySkill: string;
     secondarySkills: readonly string[];
+    location?: string;
     profileAlt: string;
     actionLabel: string;
   };
@@ -454,7 +457,7 @@ export interface StaticPageTranslation {
 
 export interface StaticPage {
   id: string;
-  key: Exclude<PageKey, "home">;
+  key: Exclude<PageKey, "home"> | LegalPageKey;
   translations: TranslationState<StaticPageTranslation>;
   updatedAt: string;
 }
@@ -475,7 +478,8 @@ export type LocalizedRouteKind =
   | "post"
   | "category"
   | "about"
-  | "contact";
+  | "contact"
+  | "legal";
 
 export interface LocalizedRouteEntry {
   id: string;

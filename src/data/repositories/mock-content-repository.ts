@@ -19,6 +19,7 @@ import type {
   TranslationState,
 } from "@/domain/content/types";
 import { getDirection, getLocalizedPath } from "@/lib/i18n/config";
+import { LEGAL_PAGE_KEYS } from "@/domain/content/types";
 import { withEmploymentDefaults } from "../defaults/employment";
 import { isPublicPost, isPublicProject, isPublicTestimonial } from "../../domain/content/publication";
 import { defaultTestimonials } from "../defaults/testimonials";
@@ -380,6 +381,15 @@ export class MockContentRepository implements ContentRepository {
         paths: { ar: "/contact", en: "/en/contact" },
         fallbackPaths: { ar: "/contact", en: "/en/contact" },
       },
+      ...LEGAL_PAGE_KEYS.flatMap<LocalizedRouteEntry>((key) => {
+        const page = this.snapshot.staticPages.find((candidate) => candidate.key === key);
+        if (!page) return [];
+        const paths = {
+          ...(page.translations.ar ? { ar: `/${key}` } : {}),
+          ...(page.translations.en ? { en: `/en/${key}` } : {}),
+        };
+        return [{ id: `route-${key}`, kind: "legal", paths, fallbackPaths: { ar: `/${key}`, en: `/en/${key}` }, lastModified: page.updatedAt }];
+      }),
     ];
 
     const projectRoutes = publicProjects
