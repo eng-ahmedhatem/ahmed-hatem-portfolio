@@ -1,4 +1,23 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import type { NextConfig } from "next";
+
+/**
+ * Version-skew protection. The VPS deploy writes the release commit to
+ * `.git-commit` before building; with a deployment id, a tab opened on an older
+ * release does a full reload on its next navigation instead of failing to load
+ * assets that no longer exist. Local builds have no file and keep the default.
+ */
+function readDeploymentId(): string | undefined {
+  if (process.env.NEXT_DEPLOYMENT_ID) return process.env.NEXT_DEPLOYMENT_ID;
+  try {
+    const sha = readFileSync(join(process.cwd(), ".git-commit"), "utf8").trim();
+    return /^[a-f0-9]{40}$/.test(sha) ? sha.slice(0, 12) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const storageBucket = process.env.SUPABASE_STORAGE_BUCKET ?? "portfolio-assets";
@@ -14,6 +33,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  deploymentId: readDeploymentId(),
   poweredByHeader: false,
   images: {
     formats: ["image/avif", "image/webp"],
