@@ -41,6 +41,7 @@ export function BuildShowcase({ view }: { view: BuildShowcaseViewModel }) {
     if (motion.matches) return;
     let cancelled = false;
     let revert: (() => void) | undefined;
+    let stopPulses: (() => void) | undefined;
 
     void Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(([{ gsap }, { ScrollTrigger }]) => {
       const wrap = wrapRef.current;
@@ -106,12 +107,16 @@ export function BuildShowcase({ view }: { view: BuildShowcaseViewModel }) {
           const pulses = Array.from(wrap.querySelectorAll<SVGCircleElement>("[data-pulse]"));
           const lengths = wirePaths.map((path) => path.getTotalLength());
           const tick = (time: number) => {
+            // GSAP can call this while the section is being torn down on navigation;
+            // a non-finite length here throws and would take the next page down with it.
+            if (cancelled || !Number.isFinite(time) || !wrap.isConnected) return;
             const live = timeline.progress() > 0.5;
             wirePaths.forEach((path, index) => {
               const pulse = pulses[index];
-              if (!pulse) return;
+              const length = lengths[index];
+              if (!pulse || !path.isConnected || length === undefined || !Number.isFinite(length) || length <= 0) return;
               const t = (time * 0.45 + index * 0.27) % 1;
-              const point = path.getPointAtLength(lengths[index]! * (index % 2 ? t : 1 - t));
+              const point = path.getPointAtLength(length * (index % 2 ? t : 1 - t));
               pulse.setAttribute("cx", point.x.toFixed(2));
               pulse.setAttribute("cy", point.y.toFixed(2));
               pulse.style.opacity = live ? "0.95" : "0";
@@ -123,6 +128,7 @@ export function BuildShowcase({ view }: { view: BuildShowcaseViewModel }) {
             end: "bottom top",
             onToggle: ({ isActive }) => (isActive ? gsap.ticker.add(tick) : gsap.ticker.remove(tick)),
           });
+          stopPulses = () => gsap.ticker.remove(tick);
           ScrollTrigger.refresh();
         }, wrap);
         // Sections above (the 3D hero gains scroll room once it starts, images load)
@@ -140,6 +146,7 @@ export function BuildShowcase({ view }: { view: BuildShowcaseViewModel }) {
         });
         resizeObserver.observe(document.body);
         revert = () => {
+          stopPulses?.();
           resizeObserver.disconnect();
           window.clearTimeout(pending);
           context.revert();
