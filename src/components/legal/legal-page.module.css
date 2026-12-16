@@ -1,9 +1,34 @@
 .legal {
   max-inline-size: 48rem;
+  margin-inline: auto;
 }
 
 .updated {
   margin-block-end: 2rem;
+  text-align: center;
   color: var(--text-muted);
   font-size: var(--text-sm);
+}
+
+.legal :global(h2),
+.legal :global(h3) {
+  text-align: center;
+}
+
+.legal :global(blockquote) {
+  max-inline-size: 40rem;
+  margin-inline: auto;
+}
+
+.legal :global(article) > :last-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+}
+
+@media (max-width: 767px) {
+  .legal :global(article) > p {
+    text-align: center;
+  }
 }

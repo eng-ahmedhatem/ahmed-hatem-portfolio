@@ -165,6 +165,17 @@
   .intro h1 { font-size: clamp(1.75rem, 7.2vw, 2.4rem); }
 }
 
+/* Compact pages (legal): one centred column for the header. */
+.intro[data-compact] {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  max-inline-size: 52rem;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.intro[data-compact] > :first-child { grid-column: auto; }
+.intro[data-compact] .summary { max-width: 42rem; margin-inline: auto; }
 .intro[data-compact] h1 { font-size: clamp(1.9rem, 3vw, 3rem); }
 
 @media (max-width: 767px) {
